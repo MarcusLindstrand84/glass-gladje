@@ -2,11 +2,35 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../lib/auth'
-import api, { type PagedResult, type ProductDetail, type ProductListItem } from '../lib/api'
+import api from '../lib/api'
+import { formatSek } from '../lib/format'
+import type { AdminOrderListItem, PagedResult, ProductDetail, ProductListItem } from '../lib/types'
+import { AdminAccessGate } from '../components/AdminAccessGate'
 import { TwoFactorSetup } from '../components/TwoFactorSetup'
 
+const ORDER_STATUSES = [
+  'PendingPayment',
+  'Paid',
+  'Processing',
+  'Shipped',
+  'Completed',
+  'Cancelled',
+  'Refunded',
+] as const
+
 export function AdminPage() {
-  const { user, isAdmin } = useAuth()
+  return (
+    <AdminAccessGate
+      loginMessage="Logga in som admin för att fortsätta."
+      deniedMessage="Du har inte behörighet till adminpanelen."
+    >
+      <AdminDashboard />
+    </AdminAccessGate>
+  )
+}
+
+function AdminDashboard() {
+  const { isAdmin } = useAuth()
   const qc = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
 
@@ -25,9 +49,7 @@ export function AdminPage() {
     queryKey: ['admin-orders'],
     enabled: isAdmin,
     queryFn: async () => {
-      const { data } = await api.get<
-        { id: string; orderNumber: string; status: string; totalInclVat: number; customerName: string }[]
-      >('/orders')
+      const { data } = await api.get<AdminOrderListItem[]>('/orders')
       return data
     },
   })
@@ -76,25 +98,6 @@ export function AdminPage() {
     },
     onError: () => setMessage('Kunde inte skapa produkt.'),
   })
-
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p>Logga in som admin för att fortsätta.</p>
-        <Link to="/logga-in" className="mt-4 inline-block text-soft-brown underline">
-          Logga in
-        </Link>
-      </div>
-    )
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p>Du har inte behörighet till adminpanelen.</p>
-      </div>
-    )
-  }
 
   function onCreate(e: FormEvent) {
     e.preventDefault()
@@ -172,21 +175,17 @@ export function AdminPage() {
                 <td className="px-4 py-3">
                   <select
                     value={o.status}
-                    onChange={(e) =>
-                      statusMutation.mutate({ id: o.id, status: e.target.value })
-                    }
+                    onChange={(e) => statusMutation.mutate({ id: o.id, status: e.target.value })}
                     className="rounded-lg border border-peach/40 px-2 py-1 text-xs bg-white"
                   >
-                    {['PendingPayment', 'Paid', 'Processing', 'Shipped', 'Completed', 'Cancelled', 'Refunded'].map(
-                      (s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ),
-                    )}
+                    {ORDER_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
                   </select>
                 </td>
-                <td className="px-4 py-3">{o.totalInclVat.toFixed(0)} kr</td>
+                <td className="px-4 py-3">{formatSek(o.totalInclVat)}</td>
               </tr>
             ))}
             {!orders?.length && (
@@ -221,7 +220,7 @@ export function AdminPage() {
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-charcoal/60">{p.slug}</td>
-                <td className="px-4 py-3">{p.fromPriceSekInclVat.toFixed(0)} kr</td>
+                <td className="px-4 py-3">{formatSek(p.fromPriceSekInclVat)}</td>
                 <td className="px-4 py-3">{p.inStock ? 'Ja' : 'Nej'}</td>
               </tr>
             ))}

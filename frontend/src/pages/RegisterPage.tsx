@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { Page, PageHeader } from '../components/ui/PageShell'
 import { Button } from '../components/ui/Button'
+import { Field, FormError, TextInput } from '../components/ui/FormField'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -36,36 +37,26 @@ export function RegisterPage() {
           description="Ett konto ger dig orderhistorik och snabbare kassa."
         />
         <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-charcoal/8 bg-white p-6">
-          <label className="block text-sm">
-            <span className="font-medium">Namn</span>
-            <input
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">E-post</span>
-            <input
+          <Field label="Namn">
+            <TextInput required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </Field>
+          <Field label="E-post">
+            <TextInput
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
             />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">Lösenord (minst 8 tecken)</span>
-            <input
+          </Field>
+          <Field label="Lösenord (minst 8 tecken)">
+            <TextInput
               type="password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
             />
-          </label>
+          </Field>
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -75,7 +66,7 @@ export function RegisterPage() {
             />
             <span>Ja, jag vill få nyheter och erbjudanden från Glassglädje (valfritt).</span>
           </label>
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          <FormError message={error} />
           <Button type="submit" variant="primary" disabled={loading} className="w-full">
             {loading ? 'Skapar konto…' : 'Skapa konto'}
           </Button>

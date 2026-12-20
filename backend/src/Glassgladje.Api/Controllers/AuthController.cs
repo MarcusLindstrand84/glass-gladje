@@ -4,7 +4,6 @@ using Glassgladje.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Security.Claims;
 
 namespace Glassgladje.Api.Controllers;
 
@@ -17,7 +16,7 @@ public class AuthController(
     IValidator<LoginRequest> loginValidator,
     IValidator<TwoFactorLoginRequest> twoFactorLoginValidator,
     IValidator<TwoFactorCodeRequest> twoFactorCodeValidator,
-    IValidator<TwoFactorDisableRequest> twoFactorDisableValidator) : ControllerBase
+    IValidator<TwoFactorDisableRequest> twoFactorDisableValidator) : ApiControllerBase
 {
     [HttpPost("register")]
     [AllowAnonymous]
@@ -26,7 +25,7 @@ public class AuthController(
         var validation = await registerValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -36,7 +35,7 @@ public class AuthController(
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 
@@ -47,7 +46,7 @@ public class AuthController(
         var validation = await loginValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -57,7 +56,7 @@ public class AuthController(
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return UnauthorizedMessage(ex.Message);
         }
     }
 
@@ -70,7 +69,7 @@ public class AuthController(
         var validation = await twoFactorLoginValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -80,7 +79,7 @@ public class AuthController(
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return UnauthorizedMessage(ex.Message);
         }
     }
 
@@ -95,7 +94,7 @@ public class AuthController(
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return UnauthorizedMessage(ex.Message);
         }
     }
 
@@ -147,7 +146,7 @@ public class AuthController(
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 
@@ -163,7 +162,7 @@ public class AuthController(
         var validation = await twoFactorCodeValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -176,7 +175,7 @@ public class AuthController(
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 
@@ -192,7 +191,7 @@ public class AuthController(
         var validation = await twoFactorDisableValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -206,11 +205,7 @@ public class AuthController(
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
-
-    private string? GetUserId() =>
-        User.FindFirstValue(ClaimTypes.NameIdentifier)
-        ?? User.FindFirstValue("sub");
 }

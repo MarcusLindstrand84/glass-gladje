@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using Glassgladje.Application.Common;
 
 namespace Glassgladje.UnitTests;
 
@@ -11,7 +11,14 @@ public class OrderNumberTests
     [InlineData("", false)]
     public void Order_number_pattern(string value, bool expected)
     {
-        var ok = Regex.IsMatch(value, @"^GG-\d{8}-\d{4}$");
-        Assert.Equal(expected, ok);
+        Assert.Equal(expected, OrderNumbers.IsValid(value));
+    }
+
+    [Fact]
+    public void Create_uses_date_and_suffix()
+    {
+        var number = OrderNumbers.Create(new DateTime(2026, 7, 15, 0, 0, 0, DateTimeKind.Utc), 1234);
+        Assert.Equal("GG-20260715-1234", number);
+        Assert.True(OrderNumbers.IsValid(number));
     }
 }

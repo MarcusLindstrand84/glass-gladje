@@ -112,7 +112,9 @@ export function Layout() {
         )}
       </header>
 
-      <main className="flex-1">{<Outlet />}</main>
+      <main className="flex-1">
+        <Outlet />
+      </main>
 
       <footer className="mt-auto border-t border-charcoal/[0.06] bg-creamy-beige/40">
         <Container className="py-14 sm:py-16 grid gap-12 sm:grid-cols-3 text-sm">

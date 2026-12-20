@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ProductImage } from './ProductImage'
-import type { ProductListItem } from '../lib/api'
+import { formatSek } from '../lib/format'
+import type { ProductListItem } from '../lib/types'
 
 export function ProductCard({ product }: { product: ProductListItem }) {
   return (
@@ -36,7 +37,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
         </p>
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-charcoal/[0.05] pt-3.5">
           <p className="font-semibold text-charcoal tracking-tight">
-            från {product.fromPriceSekInclVat.toFixed(0)} kr
+            från {formatSek(product.fromPriceSekInclVat)}
             <span className="ml-1 text-xs font-normal text-charcoal/40">inkl. moms</span>
           </p>
           <span

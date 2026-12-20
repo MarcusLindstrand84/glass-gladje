@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCart } from '../lib/cart'
+import { formatSek } from '../lib/format'
 import { Page, PageHeader } from '../components/ui/PageShell'
 import { ButtonLink } from '../components/ui/Button'
 
@@ -42,7 +43,7 @@ export function CartPage() {
                   {line.productName}
                 </Link>
                 <p className="text-sm text-charcoal/55">{line.variantLabel}</p>
-                <p className="mt-1 text-sm font-medium">{line.unitPriceInclVat.toFixed(0)} kr / st</p>
+                <p className="mt-1 text-sm font-medium">{formatSek(line.unitPriceInclVat)} / st</p>
               </div>
               <div className="flex items-center gap-3">
                 <label className="text-sm text-charcoal/70">
@@ -64,7 +65,7 @@ export function CartPage() {
                 </button>
               </div>
               <p className="font-semibold sm:w-24 sm:text-right tabular-nums">
-                {(line.unitPriceInclVat * line.quantity).toFixed(0)} kr
+                {formatSek(line.unitPriceInclVat * line.quantity)}
               </p>
             </li>
           ))}
@@ -73,7 +74,7 @@ export function CartPage() {
         <div className="mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-charcoal/10 pt-6">
           <p className="text-lg">
             Totalt:{' '}
-            <span className="font-display text-2xl">{totalInclVat.toFixed(0)} kr</span>
+            <span className="font-display text-2xl">{formatSek(totalInclVat)}</span>
             <span className="text-sm text-charcoal/45 ml-1">inkl. moms</span>
           </p>
           <ButtonLink to="/kassa" variant="dark">

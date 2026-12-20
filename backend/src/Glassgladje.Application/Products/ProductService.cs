@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 using Glassgladje.Application.Interfaces;
 using Glassgladje.Domain.Entities;
@@ -58,10 +59,7 @@ public class ProductService(IApplicationDbContext db) : IProductService
 
     public async Task<ProductDetailDto?> GetBySlugAsync(string slug, CancellationToken ct = default)
     {
-        var product = await db.Products
-            .AsNoTracking()
-            .Include(p => p.Variants)
-            .Include(p => p.DietaryTags)
+        var product = await ProductsWithDetails()
             .FirstOrDefaultAsync(p => p.Slug == slug && p.IsActive, ct);
 
         return product is null ? null : MapDetail(product);
@@ -69,10 +67,7 @@ public class ProductService(IApplicationDbContext db) : IProductService
 
     public async Task<ProductDetailDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        var product = await db.Products
-            .AsNoTracking()
-            .Include(p => p.Variants)
-            .Include(p => p.DietaryTags)
+        var product = await ProductsWithDetails()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
 
         return product is null ? null : MapDetail(product);
@@ -183,6 +178,12 @@ public class ProductService(IApplicationDbContext db) : IProductService
         return true;
     }
 
+    private IQueryable<Product> ProductsWithDetails() =>
+        db.Products
+            .AsNoTracking()
+            .Include(p => p.Variants)
+            .Include(p => p.DietaryTags);
+
     private static ProductListItemDto MapListItem(Product p)
     {
         var activeVariants = p.Variants.Where(v => v.IsActive).ToList();
@@ -211,7 +212,7 @@ public class ProductService(IApplicationDbContext db) : IProductService
 
     private static ProductVariantDto MapVariant(ProductVariant v)
     {
-        var allergens = JsonSerializer.Deserialize<List<string>>(v.AllergensJson) ?? [];
+        var allergens = JsonStringList.Deserialize(v.AllergensJson);
         return new ProductVariantDto(
             v.Id,
             v.FlavorNameSv,

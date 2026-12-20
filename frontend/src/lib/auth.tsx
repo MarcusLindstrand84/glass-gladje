@@ -7,7 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import api, { type AuthResponse, type LoginResult, type User } from './api'
+import api from './api'
+import type { AuthResponse, LoginResult, User } from './types'
 
 export type TwoFactorPending = {
   pendingUserId: string

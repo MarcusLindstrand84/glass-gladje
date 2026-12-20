@@ -32,69 +32,16 @@ api.interceptors.response.use(
 
 export default api
 
-export type User = {
-  id: string
-  email: string
-  fullName: string
-  phone?: string | null
-  roles: string[]
-  twoFactorEnabled?: boolean
-}
-
-export type AuthResponse = {
-  accessToken: string
-  refreshToken: string
-  accessTokenExpiresAt: string
-  user: User
-}
-
-export type LoginResult = {
-  requiresTwoFactor: boolean
-  pendingUserId?: string | null
-  twoFactorToken?: string | null
-  auth?: AuthResponse | null
-}
-
-export type ProductListItem = {
-  id: string
-  slug: string
-  nameSv: string
-  shortDescriptionSv: string
-  baseImageUrl?: string | null
-  dietaryTags: string[]
-  fromPriceSekInclVat: number
-  inStock: boolean
-}
-
-export type ProductVariant = {
-  id: string
-  flavorNameSv: string
-  size: string
-  format: string
-  sku: string
-  priceSekInclVat: number
-  vatRate: number
-  stockQty: number
-  allergens: string[]
-  ingredientsSv: string
-  imageUrl?: string | null
-  isActive: boolean
-}
-
-export type ProductDetail = {
-  id: string
-  slug: string
-  nameSv: string
-  descriptionSv: string
-  shortDescriptionSv: string
-  baseImageUrl?: string | null
-  dietaryTags: string[]
-  variants: ProductVariant[]
-}
-
-export type PagedResult<T> = {
-  items: T[]
-  totalCount: number
-  page: number
-  pageSize: number
-}
+export type {
+  AgentRecommendation,
+  AgentResponse,
+  AgentStatus,
+  AuthResponse,
+  LoginResult,
+  OrderDto,
+  PagedResult,
+  ProductDetail,
+  ProductListItem,
+  ProductVariant,
+  User,
+} from './types'

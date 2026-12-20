@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 using Glassgladje.Application.Interfaces;
 using Glassgladje.Domain.Entities;
@@ -51,10 +52,7 @@ public class AccountingService(IApplicationDbContext db) : IAccountingService
         if (vatRate is < 0 or > 1)
             throw new InvalidOperationException("Momssats måste vara mellan 0 och 1 (t.ex. 0.12).");
 
-        var vatAmount = Math.Round(
-            request.AmountInclVat * vatRate / (1 + vatRate),
-            2,
-            MidpointRounding.AwayFromZero);
+        var vatAmount = VatCalculator.AmountFromInclusive(request.AmountInclVat, vatRate);
 
         var entity = new AccountingTransaction
         {

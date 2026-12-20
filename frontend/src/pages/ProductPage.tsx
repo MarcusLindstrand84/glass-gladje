@@ -1,7 +1,9 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import api, { type ProductDetail } from '../lib/api'
+import api from '../lib/api'
+import { formatSek } from '../lib/format'
+import type { ProductDetail } from '../lib/types'
 import { useCart } from '../lib/cart'
 import { ProductImage } from '../components/ProductImage'
 import { Page } from '../components/ui/PageShell'
@@ -97,7 +99,7 @@ export function ProductPage() {
                       : 'border-charcoal/15 bg-white hover:border-peach/50'
                   }`}
                 >
-                  {v.size} · {v.priceSekInclVat.toFixed(0)} kr
+                  {v.size} · {formatSek(v.priceSekInclVat)}
                 </button>
               ))}
             </div>
@@ -106,7 +108,7 @@ export function ProductPage() {
           {selected && (
             <div className="mt-6 space-y-2">
               <p className="font-display text-3xl text-charcoal">
-                {selected.priceSekInclVat.toFixed(0)} kr{' '}
+                {formatSek(selected.priceSekInclVat)}{' '}
                 <span className="text-sm font-sans font-normal text-charcoal/45">inkl. moms</span>
               </p>
               <p className="text-sm text-charcoal/55">

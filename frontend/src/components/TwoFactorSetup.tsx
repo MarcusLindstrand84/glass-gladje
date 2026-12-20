@@ -1,26 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import QRCode from 'qrcode'
 import api from '../lib/api'
+import { getApiErrorMessage } from '../lib/apiError'
+import type { TwoFactorSetup as TwoFactorSetupDto, TwoFactorStatus } from '../lib/types'
 import { Button } from './ui/Button'
-
-type TwoFactorStatus = {
-  enabled: boolean
-  isAdmin: boolean
-  recommended: boolean
-}
-
-type TwoFactorSetup = {
-  sharedKey: string
-  authenticatorUri: string
-  manualEntryKey: string
-}
 
 /**
  * TOTP 2FA setup / disable panel for authenticated users (especially admin).
  */
 export function TwoFactorSetup() {
   const [status, setStatus] = useState<TwoFactorStatus | null>(null)
-  const [setup, setSetup] = useState<TwoFactorSetup | null>(null)
+  const [setup, setSetup] = useState<TwoFactorSetupDto | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
@@ -43,7 +33,7 @@ export function TwoFactorSetup() {
     setRecoveryCodes(null)
     setLoading(true)
     try {
-      const { data } = await api.post<TwoFactorSetup>('/auth/2fa/setup')
+      const { data } = await api.post<TwoFactorSetupDto>('/auth/2fa/setup')
       setSetup(data)
       const url = await QRCode.toDataURL(data.authenticatorUri, {
         width: 200,
@@ -74,10 +64,7 @@ export function TwoFactorSetup() {
       setMessage('Tvåfaktorsautentisering är nu aktiverad.')
       await refreshStatus()
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Felaktig kod. Försök igen.'
-      setError(msg)
+      setError(getApiErrorMessage(err, 'Felaktig kod. Försök igen.'))
     } finally {
       setLoading(false)
     }
@@ -94,10 +81,7 @@ export function TwoFactorSetup() {
       setMessage('2FA är avstängd.')
       await refreshStatus()
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Kunde inte stänga av 2FA.'
-      setError(msg)
+      setError(getApiErrorMessage(err, 'Kunde inte stänga av 2FA.'))
     } finally {
       setLoading(false)
     }

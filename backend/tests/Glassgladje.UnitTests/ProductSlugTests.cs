@@ -1,3 +1,5 @@
+using Glassgladje.Application.Common;
+
 namespace Glassgladje.UnitTests;
 
 public class ProductSlugTests
@@ -9,9 +11,6 @@ public class ProductSlugTests
     [InlineData("UPPER", false)]
     public void Slug_pattern_matches_expected(string slug, bool expectedValid)
     {
-        var isValid = System.Text.RegularExpressions.Regex.IsMatch(
-            slug,
-            "^[a-z0-9]+(?:-[a-z0-9]+)*$");
-        Assert.Equal(expectedValid, isValid);
+        Assert.Equal(expectedValid, ProductSlugs.IsValid(slug));
     }
 }

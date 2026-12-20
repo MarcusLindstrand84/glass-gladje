@@ -13,7 +13,7 @@ namespace Glassgladje.Api.Controllers;
 public class ProductsController(
     IProductService productService,
     IValidator<CreateProductRequest> createValidator,
-    IValidator<UpdateProductRequest> updateValidator) : ControllerBase
+    IValidator<UpdateProductRequest> updateValidator) : ApiControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -54,7 +54,7 @@ public class ProductsController(
         var validation = await createValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         try
@@ -75,7 +75,7 @@ public class ProductsController(
         var validation = await updateValidator.ValidateAsync(request, ct);
         if (!validation.IsValid)
         {
-            return BadRequest(new { errors = validation.Errors.Select(e => e.ErrorMessage) });
+            return ValidationFailed(validation);
         }
 
         var updated = await productService.UpdateAsync(id, request, ct);

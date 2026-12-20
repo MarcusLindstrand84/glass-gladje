@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 using Glassgladje.Application.Interfaces;
@@ -9,7 +8,7 @@ namespace Glassgladje.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class OrdersController(IOrderService orderService) : ControllerBase
+public class OrdersController(IOrderService orderService) : ApiControllerBase
 {
     [HttpPost]
     [AllowAnonymous]
@@ -19,13 +18,12 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     {
         try
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var result = await orderService.CreateOrderAsync(request, userId, ct);
+            var result = await orderService.CreateOrderAsync(request, GetUserId(), ct);
             return Ok(result);
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 
@@ -59,7 +57,7 @@ public class OrdersController(IOrderService orderService) : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 
@@ -67,7 +65,7 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     [Authorize]
     public async Task<ActionResult<IReadOnlyList<OrderDto>>> Mine(CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = GetUserId();
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
         return Ok(await orderService.GetForUserAsync(userId, ct));
     }
@@ -79,9 +77,12 @@ public class OrdersController(IOrderService orderService) : ControllerBase
         [FromQuery] string? accessToken,
         CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var isAdmin = User.IsInRole(AppRoles.Admin);
-        var order = await orderService.GetByIdAsync(id, userId, isAdmin, accessToken, ct);
+        var order = await orderService.GetByIdAsync(
+            id,
+            GetUserId(),
+            User.IsInRole(AppRoles.Admin),
+            accessToken,
+            ct);
         return order is null ? NotFound() : Ok(order);
     }
 
@@ -92,9 +93,12 @@ public class OrdersController(IOrderService orderService) : ControllerBase
         [FromQuery] string? accessToken,
         CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var isAdmin = User.IsInRole(AppRoles.Admin);
-        var order = await orderService.GetByOrderNumberAsync(orderNumber, userId, isAdmin, accessToken, ct);
+        var order = await orderService.GetByOrderNumberAsync(
+            orderNumber,
+            GetUserId(),
+            User.IsInRole(AppRoles.Admin),
+            accessToken,
+            ct);
         return order is null ? NotFound() : Ok(order);
     }
 

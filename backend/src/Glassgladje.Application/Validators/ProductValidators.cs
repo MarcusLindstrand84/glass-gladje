@@ -1,4 +1,5 @@
 using FluentValidation;
+using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 
 namespace Glassgladje.Application.Validators;
@@ -9,7 +10,7 @@ public class CreateProductRequestValidator : AbstractValidator<CreateProductRequ
     {
         RuleFor(x => x.NameSv).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Slug).NotEmpty().MaximumLength(200)
-            .Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            .Matches(ProductSlugs.Pattern)
             .WithMessage("Slug får endast innehålla små bokstäver, siffror och bindestreck.");
         RuleFor(x => x.DescriptionSv).NotEmpty();
         RuleFor(x => x.ShortDescriptionSv).NotEmpty().MaximumLength(300);

@@ -1,3 +1,5 @@
+using Glassgladje.Application.Common;
+
 namespace Glassgladje.UnitTests;
 
 public class AccountingVatTests
@@ -8,7 +10,7 @@ public class AccountingVatTests
     [InlineData(89, 0.12, 9.54)]
     public void Vat_amount_from_incl_price(decimal amountIncl, decimal rate, decimal expectedVat)
     {
-        var vat = Math.Round(amountIncl * rate / (1 + rate), 2, MidpointRounding.AwayFromZero);
+        var vat = VatCalculator.AmountFromInclusive(amountIncl, rate);
         Assert.Equal(expectedVat, vat);
     }
 

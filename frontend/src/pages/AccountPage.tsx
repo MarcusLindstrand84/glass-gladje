@@ -2,16 +2,10 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../lib/auth'
 import api from '../lib/api'
+import { formatSek } from '../lib/format'
+import type { OrderDto } from '../lib/types'
 import { Page, PageHeader } from '../components/ui/PageShell'
 import { ButtonLink } from '../components/ui/Button'
-
-type OrderDto = {
-  id: string
-  orderNumber: string
-  status: string
-  totalInclVat: number
-  createdAt: string
-}
 
 export function AccountPage() {
   const { user, isAdmin } = useAuth()
@@ -76,7 +70,7 @@ export function AccountPage() {
                     <span className="font-medium">{o.orderNumber}</span>
                     <span className="text-sm text-charcoal/45 ml-2">{o.status}</span>
                   </span>
-                  <span className="font-medium tabular-nums">{o.totalInclVat.toFixed(0)} kr</span>
+                  <span className="font-medium tabular-nums">{formatSek(o.totalInclVat)}</span>
                 </Link>
               </li>
             ))}

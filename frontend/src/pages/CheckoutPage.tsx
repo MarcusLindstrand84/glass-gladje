@@ -3,19 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
+import { getApiErrorMessage } from '../lib/apiError'
+import { formatSek } from '../lib/format'
+import type { CreateOrderResponse } from '../lib/types'
 import { Page, PageHeader } from '../components/ui/PageShell'
 import { Button, ButtonLink } from '../components/ui/Button'
-
-type CreateOrderResponse = {
-  orderId: string
-  orderNumber: string
-  totalInclVat: number
-  currency: string
-  clientSecret?: string | null
-  publishableKey?: string | null
-  devMockPayment: boolean
-  accessToken: string
-}
+import { Field, FormError, TextInput } from '../components/ui/FormField'
 
 export function CheckoutPage() {
   const { lines, totalInclVat, clear, itemCount } = useCart()
@@ -77,10 +70,9 @@ export function CheckoutPage() {
       clear()
       navigate(`/order/${data.orderId}?pending=1&accessToken=${tokenQ}`)
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Något gick snett. Försök igen – vi vill inte att glädjen ska vänta.'
-      setError(msg)
+      setError(
+        getApiErrorMessage(err, 'Något gick snett. Försök igen – vi vill inte att glädjen ska vänta.'),
+      )
     } finally {
       setLoading(false)
     }
@@ -92,72 +84,41 @@ export function CheckoutPage() {
         <PageHeader
           eyebrow="Checkout"
           title="Kassa"
-          description={`Totalt att betala: ${totalInclVat.toFixed(0)} kr inkl. moms`}
+          description={`Totalt att betala: ${formatSek(totalInclVat)} inkl. moms`}
         />
 
         <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-charcoal/8 bg-white p-6">
-          <label className="block text-sm">
-            <span className="font-medium">Namn</span>
-            <input
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">E-post</span>
-            <input
+          <Field label="Namn">
+            <TextInput required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </Field>
+          <Field label="E-post">
+            <TextInput
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
             />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">Telefon</span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">Gatuadress</span>
-            <input
-              required
-              value={street}
-              onChange={(e) => setStreet(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-            />
-          </label>
+          </Field>
+          <Field label="Telefon">
+            <TextInput value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+          <Field label="Gatuadress">
+            <TextInput required value={street} onChange={(e) => setStreet(e.target.value)} />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">
-              <span className="font-medium">Postnummer</span>
-              <input
-                required
-                value={postalCode}
-                onChange={(e) => setPostalCode(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="font-medium">Ort</span>
-              <input
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
-              />
-            </label>
+            <Field label="Postnummer">
+              <TextInput required value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+            </Field>
+            <Field label="Ort">
+              <TextInput required value={city} onChange={(e) => setCity(e.target.value)} />
+            </Field>
           </div>
 
           <div className="rounded-xl bg-creamy-beige/50 border border-peach/20 p-4 text-sm text-charcoal/65">
             Utan Stripe-nycklar simuleras betalning i utvecklingsläge så du kan testa hela flödet.
           </div>
 
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          <FormError message={error} />
 
           <div className="flex flex-wrap gap-3 pt-2">
             <Button type="submit" variant="dark" disabled={loading}>
