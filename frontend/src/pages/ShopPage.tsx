@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import api, { type PagedResult, type ProductListItem } from '../lib/api'
+import api from '../lib/api'
+import type { PagedResult, ProductListItem } from '../lib/types'
 import { ProductCard } from '../components/ProductCard'
 import { Page, PageHeader } from '../components/ui/PageShell'
 

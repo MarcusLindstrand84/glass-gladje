@@ -9,7 +9,7 @@ namespace Glassgladje.Api.Controllers;
 [ApiController]
 [Route("api/elevenagent")]
 [EnableRateLimiting("agent")]
-public class ElevenAgentController(IElevenAgentService agentService) : ControllerBase
+public class ElevenAgentController(IElevenAgentService agentService) : ApiControllerBase
 {
     [HttpPost("chat")]
     [AllowAnonymous]
@@ -24,7 +24,7 @@ public class ElevenAgentController(IElevenAgentService agentService) : Controlle
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 

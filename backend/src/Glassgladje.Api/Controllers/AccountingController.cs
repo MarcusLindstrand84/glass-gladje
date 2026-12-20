@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 using Glassgladje.Application.Interfaces;
@@ -11,7 +10,7 @@ namespace Glassgladje.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = AppRoles.Admin)]
-public class AccountingController(IAccountingService accounting) : ControllerBase
+public class AccountingController(IAccountingService accounting) : ApiControllerBase
 {
     [HttpGet("dashboard")]
     public async Task<ActionResult<AccountingDashboardDto>> Dashboard(CancellationToken ct) =>
@@ -47,7 +46,7 @@ public class AccountingController(IAccountingService accounting) : ControllerBas
         [FromBody] CreateAccountingEntryRequest request,
         CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown";
+        var userId = GetUserId() ?? "unknown";
         try
         {
             var created = await accounting.CreateManualEntryAsync(request, userId, ct);
@@ -55,7 +54,7 @@ public class AccountingController(IAccountingService accounting) : ControllerBas
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequestMessage(ex.Message);
         }
     }
 

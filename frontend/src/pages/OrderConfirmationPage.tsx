@@ -1,26 +1,10 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import api from '../lib/api'
+import { formatSek } from '../lib/format'
+import type { OrderDto } from '../lib/types'
 
-type OrderDto = {
-  id: string
-  orderNumber: string
-  status: string
-  customerName: string
-  email: string
-  totalInclVat: number
-  vatAmount: number
-  subtotalExclVat: number
-  currency: string
-  createdAt: string
-  items: {
-    productName: string
-    variantLabel: string
-    quantity: number
-    unitPriceInclVat: number
-    lineTotalInclVat: number
-  }[]
-}
+const PAID_STATUSES = new Set(['Paid', 'Processing', 'Shipped', 'Completed'])
 
 export function OrderConfirmationPage() {
   const { id } = useParams()
@@ -55,12 +39,7 @@ export function OrderConfirmationPage() {
     )
   }
 
-  const paid =
-    order.status === 'Paid' ||
-    order.status === 'Processing' ||
-    order.status === 'Shipped' ||
-    order.status === 'Completed' ||
-    confirmed
+  const paid = PAID_STATUSES.has(order.status) || confirmed
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
@@ -97,17 +76,15 @@ export function OrderConfirmationPage() {
                 {item.variantLabel} × {item.quantity}
               </p>
             </div>
-            <p className="font-medium">{item.lineTotalInclVat.toFixed(0)} kr</p>
+            <p className="font-medium">{formatSek(item.lineTotalInclVat)}</p>
           </li>
         ))}
       </ul>
 
       <div className="mt-6 text-right space-y-1 text-sm">
-        <p className="text-charcoal/60">Exkl. moms: {order.subtotalExclVat.toFixed(2)} kr</p>
-        <p className="text-charcoal/60">Moms: {order.vatAmount.toFixed(2)} kr</p>
-        <p className="text-xl font-display">
-          Totalt: {order.totalInclVat.toFixed(0)} kr
-        </p>
+        <p className="text-charcoal/60">Exkl. moms: {formatSek(order.subtotalExclVat, 2)}</p>
+        <p className="text-charcoal/60">Moms: {formatSek(order.vatAmount, 2)}</p>
+        <p className="text-xl font-display">Totalt: {formatSek(order.totalInclVat)}</p>
       </div>
 
       <div className="mt-10 flex flex-wrap gap-3">

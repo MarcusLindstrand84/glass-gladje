@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using System.Text.Json;
+using Glassgladje.Application.Common;
 using Glassgladje.Application.DTOs;
 using Glassgladje.Application.Interfaces;
 using Glassgladje.Domain.Entities;
@@ -57,7 +59,7 @@ public class OrderService(
 
         var order = new Order
         {
-            OrderNumber = GenerateOrderNumber(),
+            OrderNumber = OrderNumbers.Create(),
             UserId = userId,
             // Always store contact email for confirmation (guest or registered)
             GuestEmail = request.Email.Trim().ToLowerInvariant(),
@@ -80,7 +82,7 @@ public class OrderService(
             }
 
             var lineTotal = variant.PriceSekInclVat * line.Quantity;
-            var lineVat = Math.Round(lineTotal * variant.VatRate / (1 + variant.VatRate), 2, MidpointRounding.AwayFromZero);
+            var lineVat = VatCalculator.AmountFromInclusive(lineTotal, variant.VatRate);
 
             order.Items.Add(new OrderItem
             {
@@ -170,15 +172,7 @@ public class OrderService(
         string? accessToken,
         CancellationToken ct = default)
     {
-        var order = await db.Orders.AsNoTracking()
-            .Include(o => o.Items)
-            .FirstOrDefaultAsync(o => o.Id == id, ct);
-        if (order is null || !CanAccess(order, userId, isAdmin, accessToken))
-        {
-            return null;
-        }
-
-        return Map(order);
+        return await GetAccessibleAsync(o => o.Id == id, userId, isAdmin, accessToken, ct);
     }
 
     public async Task<OrderDto?> GetByOrderNumberAsync(
@@ -188,9 +182,19 @@ public class OrderService(
         string? accessToken,
         CancellationToken ct = default)
     {
+        return await GetAccessibleAsync(o => o.OrderNumber == orderNumber, userId, isAdmin, accessToken, ct);
+    }
+
+    private async Task<OrderDto?> GetAccessibleAsync(
+        Expression<Func<Order, bool>> predicate,
+        string? userId,
+        bool isAdmin,
+        string? accessToken,
+        CancellationToken ct)
+    {
         var order = await db.Orders.AsNoTracking()
             .Include(o => o.Items)
-            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, ct);
+            .FirstOrDefaultAsync(predicate, ct);
         if (order is null || !CanAccess(order, userId, isAdmin, accessToken))
         {
             return null;
@@ -319,13 +323,6 @@ public class OrderService(
                 order.TotalInclVat,
                 ct);
         }
-    }
-
-    private static string GenerateOrderNumber()
-    {
-        var date = DateTime.UtcNow.ToString("yyyyMMdd");
-        var rand = Random.Shared.Next(1000, 9999);
-        return $"GG-{date}-{rand}";
     }
 
     private static OrderDto Map(Order o)

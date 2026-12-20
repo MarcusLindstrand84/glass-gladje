@@ -1,8 +1,7 @@
+using Glassgladje.Application.Agent;
+
 namespace Glassgladje.UnitTests;
 
-/// <summary>
-/// Lightweight checks for keyword matching used by ElevenAgent scoring (mirrors service logic).
-/// </summary>
 public class AgentIntentHintsTests
 {
     [Theory]
@@ -11,14 +10,14 @@ public class AgentIntentHintsTests
     [InlineData("hej", false)]
     public void Dietary_or_occasion_keywords_detectable(string message, bool expectSignal)
     {
-        var t = message.ToLowerInvariant();
-        var signal =
-            t.Contains("vegan") ||
-            t.Contains("nöt") ||
-            t.Contains("fest") ||
-            t.Contains("fika") ||
-            t.Contains("laktos") ||
-            t.Contains("gluten");
-        Assert.Equal(expectSignal, signal);
+        Assert.Equal(expectSignal, AgentIntentParser.HasDietaryOrOccasionSignal(message));
+    }
+
+    [Fact]
+    public void Parse_detects_vegan_and_nuts()
+    {
+        var intent = AgentIntentParser.Parse("vegansk utan nötter", history: null);
+        Assert.True(intent.PreferVegan);
+        Assert.True(intent.ExcludeNuts);
     }
 }

@@ -1,45 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../lib/api'
 import { useAuth } from '../lib/auth'
-
-type Dashboard = {
-  revenueToday: number
-  revenueThisMonth: number
-  expensesThisMonth: number
-  netThisMonth: number
-  vatToReportThisMonth: number
-  openOrders: number
-  lowStockVariants: number
-  totalProducts: number
-}
-
-type Tx = {
-  id: string
-  type: string
-  category: string
-  amountInclVat: number
-  vatAmount: number
-  vatRate: number
-  transactionDate: string
-  linkedOrderId?: string | null
-  description: string
-}
-
-type Summary = {
-  from: string
-  to: string
-  totalIncomeInclVat: number
-  totalExpenseInclVat: number
-  netResultInclVat: number
-  incomeVat: number
-  expenseVat: number
-  vatToReport: number
-  transactionCount: number
-  incomeByCategory: { category: string; amountInclVat: number; count: number }[]
-  expenseByCategory: { category: string; amountInclVat: number; count: number }[]
-}
+import { formatSek, parseDecimal } from '../lib/format'
+import type { AccountingDashboard, AccountingSummary, AccountingTransaction } from '../lib/types'
+import { AdminAccessGate } from '../components/AdminAccessGate'
 
 const categoryOptions = [
   { value: 'ForsaljningGlass', label: 'Försäljning glass' },
@@ -60,7 +25,18 @@ function labelType(t: string) {
 }
 
 export function AccountingPage() {
-  const { isAdmin, user } = useAuth()
+  return (
+    <AdminAccessGate
+      loginMessage="Logga in som admin."
+      deniedMessage="Min Bokföring är endast för administratörer."
+    >
+      <AccountingDashboard />
+    </AdminAccessGate>
+  )
+}
+
+function AccountingDashboard() {
+  const { isAdmin } = useAuth()
   const qc = useQueryClient()
   const today = useMemo(() => new Date().toISOString().slice(0, 10), [])
   const monthStart = useMemo(() => {
@@ -81,21 +57,22 @@ export function AccountingPage() {
   const { data: dashboard } = useQuery({
     queryKey: ['accounting-dashboard'],
     enabled: isAdmin,
-    queryFn: async () => (await api.get<Dashboard>('/accounting/dashboard')).data,
+    queryFn: async () => (await api.get<AccountingDashboard>('/accounting/dashboard')).data,
   })
 
   const { data: summary } = useQuery({
     queryKey: ['accounting-summary', from, to],
     enabled: isAdmin,
     queryFn: async () =>
-      (await api.get<Summary>('/accounting/summary', { params: { from, to } })).data,
+      (await api.get<AccountingSummary>('/accounting/summary', { params: { from, to } })).data,
   })
 
   const { data: transactions, isLoading } = useQuery({
     queryKey: ['accounting-tx', from, to],
     enabled: isAdmin,
     queryFn: async () =>
-      (await api.get<Tx[]>('/accounting/transactions', { params: { from, to } })).data,
+      (await api.get<AccountingTransaction[]>('/accounting/transactions', { params: { from, to } }))
+        .data,
   })
 
   const createMutation = useMutation({
@@ -103,8 +80,8 @@ export function AccountingPage() {
       await api.post('/accounting/transactions', {
         type,
         category,
-        amountInclVat: Number(amount.replace(',', '.')),
-        vatRate: Number(vatRate.replace(',', '.')),
+        amountInclVat: parseDecimal(amount),
+        vatRate: parseDecimal(vatRate),
         transactionDate: date,
         description,
       })
@@ -133,25 +110,6 @@ export function AccountingPage() {
     URL.revokeObjectURL(url)
   }
 
-  if (!user) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p>Logga in som admin.</p>
-        <Link to="/logga-in" className="text-soft-brown underline mt-4 inline-block">
-          Logga in
-        </Link>
-      </div>
-    )
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p>Min Bokföring är endast för administratörer.</p>
-      </div>
-    )
-  }
-
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     createMutation.mutate()
@@ -177,18 +135,18 @@ export function AccountingPage() {
       </div>
 
       <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Kpi label="Intäkter idag" value={`${(dashboard?.revenueToday ?? 0).toFixed(0)} kr`} />
-        <Kpi label="Intäkter denna månad" value={`${(dashboard?.revenueThisMonth ?? 0).toFixed(0)} kr`} />
-        <Kpi label="Kostnader denna månad" value={`${(dashboard?.expensesThisMonth ?? 0).toFixed(0)} kr`} />
+        <Kpi label="Intäkter idag" value={formatSek(dashboard?.revenueToday ?? 0)} />
+        <Kpi label="Intäkter denna månad" value={formatSek(dashboard?.revenueThisMonth ?? 0)} />
+        <Kpi label="Kostnader denna månad" value={formatSek(dashboard?.expensesThisMonth ?? 0)} />
         <Kpi
           label="Moms att redovisa (månad)"
-          value={`${(dashboard?.vatToReportThisMonth ?? 0).toFixed(0)} kr`}
+          value={formatSek(dashboard?.vatToReportThisMonth ?? 0)}
           hint="Utgående − ingående (förenklat)"
         />
       </div>
 
       <div className="mt-4 grid sm:grid-cols-3 gap-4">
-        <Kpi label="Resultat månad" value={`${(dashboard?.netThisMonth ?? 0).toFixed(0)} kr`} />
+        <Kpi label="Resultat månad" value={formatSek(dashboard?.netThisMonth ?? 0)} />
         <Kpi label="Öppna ordrar" value={`${dashboard?.openOrders ?? 0}`} />
         <Kpi label="Lågt lager (≤5)" value={`${dashboard?.lowStockVariants ?? 0}`} />
       </div>
@@ -218,12 +176,12 @@ export function AccountingPage() {
           </div>
           {summary && (
             <dl className="mt-6 space-y-2 text-sm">
-              <Row k="Intäkter inkl. moms" v={`${summary.totalIncomeInclVat.toFixed(2)} kr`} />
-              <Row k="Kostnader inkl. moms" v={`${summary.totalExpenseInclVat.toFixed(2)} kr`} />
-              <Row k="Resultat" v={`${summary.netResultInclVat.toFixed(2)} kr`} bold />
-              <Row k="Utgående moms" v={`${summary.incomeVat.toFixed(2)} kr`} />
-              <Row k="Ingående moms" v={`${summary.expenseVat.toFixed(2)} kr`} />
-              <Row k="Moms att redovisa" v={`${summary.vatToReport.toFixed(2)} kr`} bold />
+              <Row k="Intäkter inkl. moms" v={formatSek(summary.totalIncomeInclVat, 2)} />
+              <Row k="Kostnader inkl. moms" v={formatSek(summary.totalExpenseInclVat, 2)} />
+              <Row k="Resultat" v={formatSek(summary.netResultInclVat, 2)} bold />
+              <Row k="Utgående moms" v={formatSek(summary.incomeVat, 2)} />
+              <Row k="Ingående moms" v={formatSek(summary.expenseVat, 2)} />
+              <Row k="Moms att redovisa" v={formatSek(summary.vatToReport, 2)} bold />
               <Row k="Antal poster" v={`${summary.transactionCount}`} />
             </dl>
           )}
@@ -340,7 +298,7 @@ export function AccountingPage() {
                   </td>
                   <td className="px-3 py-2 text-right font-medium">
                     {t.type === 'Expense' ? '−' : ''}
-                    {t.amountInclVat.toFixed(2)} kr
+                    {formatSek(t.amountInclVat, 2)}
                   </td>
                   <td className="px-3 py-2 text-right text-charcoal/60">{t.vatAmount.toFixed(2)}</td>
                 </tr>

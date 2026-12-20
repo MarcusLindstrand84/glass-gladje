@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth, type TwoFactorPending } from '../lib/auth'
+import { getApiErrorMessage } from '../lib/apiError'
 import { Page, PageHeader } from '../components/ui/PageShell'
 import { Button } from '../components/ui/Button'
+import { Field, FormError, TextInput } from '../components/ui/FormField'
 
 function redirectAfterLogin(navigate: ReturnType<typeof useNavigate>) {
   try {
@@ -36,10 +38,7 @@ export function LoginPage() {
       }
       redirectAfterLogin(navigate)
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Fel e-post eller lösenord.'
-      setError(msg)
+      setError(getApiErrorMessage(err, 'Fel e-post eller lösenord.'))
     } finally {
       setLoading(false)
     }
@@ -54,10 +53,7 @@ export function LoginPage() {
       await completeTwoFactorLogin(pending2fa, code)
       redirectAfterLogin(navigate)
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Felaktig engångskod.'
-      setError(msg)
+      setError(getApiErrorMessage(err, 'Felaktig engångskod.'))
     } finally {
       setLoading(false)
     }
@@ -83,29 +79,25 @@ export function LoginPage() {
             <p className="text-xs text-charcoal/45 tracking-wide">
               E-post + lösenord. 2FA används bara om du aktiverat det under Admin.
             </p>
-            <label className="block text-sm">
-              <span className="font-medium">E-post</span>
-              <input
+            <Field label="E-post">
+              <TextInput
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
                 autoComplete="email"
               />
-            </label>
-            <label className="block text-sm">
-              <span className="font-medium">Lösenord</span>
-              <input
+            </Field>
+            <Field label="Lösenord">
+              <TextInput
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white"
                 autoComplete="current-password"
               />
-            </label>
-            {error && <p className="text-sm text-red-700">{error}</p>}
+            </Field>
+            <FormError message={error} />
             <Button type="submit" variant="dark" disabled={loading} className="w-full">
               {loading ? 'Loggar in…' : 'Logga in med lösenord'}
             </Button>
@@ -115,21 +107,20 @@ export function LoginPage() {
             onSubmit={onTwoFactorSubmit}
             className="space-y-4 rounded-2xl border border-charcoal/8 bg-white p-6"
           >
-            <label className="block text-sm">
-              <span className="font-medium">Engångskod</span>
-              <input
+            <Field label="Engångskod">
+              <TextInput
                 type="text"
                 required
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-charcoal/10 px-3 py-2.5 bg-off-white tracking-widest text-center text-lg"
+                className="tracking-widest text-center text-lg"
                 placeholder="000000"
                 autoFocus
               />
-            </label>
-            {error && <p className="text-sm text-red-700">{error}</p>}
+            </Field>
+            <FormError message={error} />
             <Button type="submit" variant="dark" disabled={loading || code.length < 6} className="w-full">
               {loading ? 'Verifierar…' : 'Verifiera'}
             </Button>
